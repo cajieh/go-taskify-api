@@ -13,7 +13,24 @@ Check the API with `curl -i http://localhost:8080/healthz`. HTTP 200 means the A
 
 ## Run locally with Compose
 
-Use Docker Compose v2. From the project root, create a private `.env` file once for a new installation. This example generates two independent secrets and keeps an existing file intact.
+Use Docker Compose v2. Create a private `.env` next to `docker-compose.yml` using either the sample or the generator below. Git ignores this file. Keep it private and share only [`.env.example`](.env.example).
+
+### Sample private `.env`
+
+For a new installation, run `openssl rand -hex 32` twice. Replace each placeholder with a different result. If you already have a database, reuse its password.
+
+```dotenv
+DB_PASSWORD=<database-password>
+JWT_SECRET=<jwt-signing-secret>
+WEB_PORT=8081
+API_PORT=8080
+POSTGRES_PORT=5432
+POSTGRES_DATA=taskify-data
+```
+
+### Generate the file automatically
+
+Run this from the project root to generate both secrets and use the default ports. It leaves an existing `.env` untouched.
 
 ```sh
 if [ ! -e .env ]; then
@@ -23,6 +40,8 @@ if [ ! -e .env ]; then
    echo "POSTGRES_DATA=taskify-data") > .env
 fi
 ```
+
+### Start the services
 
 For PostgreSQL, migrations and the Go API only, run the following.
 
