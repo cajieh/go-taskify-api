@@ -63,7 +63,7 @@ Open [Taskify](http://localhost:8081) and create an account. The [Swagger UI](ht
 - PostgreSQL 17 starts first. The migration container exits with code 0 on success. The API waits for this exit. Nginx waits for the API to reach PostgreSQL. Inspect problems with `docker compose logs database-migrations backend`.
 - `docker compose down` stops the services and preserves data. Keep the original database password for existing data. To reuse the original PostgreSQL 17 bind mount, set `POSTGRES_DATA=./data` instead of switching to a new volume. Back up before upgrading. Migration 6 requires distinct usernames and refresh UUIDs.
 - [.env.example](.env.example) lists the loopback port overrides and storage choices. Use a URL-safe database password. Changing `JWT_SECRET` invalidates outstanding JWTs. Keep secrets out of source control.
-- The original migration seeds the administrator. [Set its password locally](backend/README.md#set-the-admin-password) before using the admin features.
+- For administrator access, follow [How to log in as an administrator](#how-to-log-in-as-an-administrator).
 
 ### Podman alternative
 
@@ -75,6 +75,61 @@ podman build -t localhost/taskify-backend:local backend
 podman build -t localhost/taskify-frontend:local frontend
 docker-compose up -d --no-build
 ```
+
+## How to log in as an administrator
+
+The migrations create the `admin` account. If you already know its password, skip to [Sign in through the frontend](#sign-in-through-the-frontend). Otherwise, follow these steps to set a password on your local installation. Creating an account through the registration page gives you the regular `user` role.
+
+### 1. Choose a password
+
+Run this in your terminal and enter your new password twice. Keep the password for the sign-in screen.
+
+```sh
+htpasswd -nBC 12 admin
+```
+
+The output starts with `admin:`. Copy everything **after** that prefix, including the first `$`. This is the bcrypt hash that goes into PostgreSQL.
+
+### 2. Open the Taskify database
+
+Use **Podman** with the default project name. If your container has a different name, find it with `podman ps`.
+
+```sh
+podman exec -it go-taskify-app-postgres-db-1 psql -U taskmanager -d taskmanager
+```
+
+Alternatively, use **Docker Compose** from the repository root.
+
+```sh
+docker compose exec postgres-db psql -U taskmanager -d taskmanager
+```
+
+### 3. Save the hash
+
+At the `psql` prompt, run this line by itself. When prompted, paste the hash and press Enter. `admin_hash` is a temporary variable name.
+
+```sql
+\prompt 'Admin bcrypt hash: ' admin_hash
+```
+
+Then run this block to update only the seeded administrator.
+
+```sql
+UPDATE users
+SET password = :'admin_hash', updated_at = now()
+WHERE id = 'bd006d41-aded-4040-9934-2ba4e909ef9a'
+  AND username = 'admin' AND deleted_at IS NULL;
+\unset admin_hash
+\q
+```
+
+Expect `UPDATE 1`. If you see `UPDATE 0`, check that you connected to the correct database and that the [migrations completed](backend/README.md#verify-the-database).
+
+### Sign in through the frontend
+
+1. Open [Taskify](http://localhost:8081) using the port configured by `WEB_PORT`. If another account is active, select **Sign out**.
+2. Enter `admin` as the username and the password you typed into `htpasswd`. The hash and `DB_PASSWORD` are never needed on this screen.
+3. Select **Sign in**. Confirm that the page heading is **Team tasks** and **People** appears in the navigation. No container restart is needed.
 
 ## Architecture and design decisions
 
