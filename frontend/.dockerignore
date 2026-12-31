@@ -1,0 +1,8 @@
+node_modules
+build
+coverage
+.env*
+*.log
+
+test-results
+playwright-report
