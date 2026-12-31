@@ -2,6 +2,15 @@
 
 Taskify is a task manager for a team. Members create, prioritize, edit and complete their own tasks. Administrators can also assign and delete tasks, browse accounts and deactivate users.
 
+## Run the database and backend
+
+Choose one setup. Both use PostgreSQL on port 5432 and the Go API on port 8080 by default.
+
+- **With Compose**, follow the [Compose setup](#run-locally-with-compose). Compose starts PostgreSQL, creates the `taskmanager` role and database on first initialization, and applies migrations before starting Go.
+- **Without containers**, follow [Install PostgreSQL and start Taskify](backend/README.md#start-locally). It covers macOS and Ubuntu, creating the database and login, connecting with `psql`, applying migrations, verifying tables and roles, and starting Go.
+
+Check the API with `curl -i http://localhost:8080/healthz`. HTTP 200 means the API can reach PostgreSQL. To inspect the Compose database, run `docker compose exec postgres-db psql -U taskmanager -d taskmanager` and use the [verification queries](backend/README.md#verify-the-database).
+
 ## Run locally with Compose
 
 Use Docker Compose v2. From the project root, create a private `.env` file once for a new installation. This example generates two independent secrets and keeps an existing file intact.
@@ -13,6 +22,18 @@ if [ ! -e .env ]; then
    echo "JWT_SECRET=$(openssl rand -hex 32)"
    echo "POSTGRES_DATA=taskify-data") > .env
 fi
+```
+
+For PostgreSQL, migrations and the Go API only, run the following.
+
+```sh
+docker compose up --build -d backend
+docker compose ps -a
+```
+
+To include the React web app, start the full stack.
+
+```sh
 docker compose up --build -d
 docker compose ps -a
 ```
@@ -23,7 +44,7 @@ Open [Taskify](http://localhost:8081) and create an account. The [Swagger UI](ht
 - PostgreSQL 17 starts first. The migration container exits with code 0 on success. The API waits for this exit. Nginx waits for the API to reach PostgreSQL. Inspect problems with `docker compose logs database-migrations backend`.
 - `docker compose down` stops the services and preserves data. Keep the original database password for existing data. To reuse the original PostgreSQL 17 bind mount, set `POSTGRES_DATA=./data` instead of switching to a new volume. Back up before upgrading. Migration 6 requires distinct usernames and refresh UUIDs.
 - [.env.example](.env.example) lists the loopback port overrides and storage choices. Use a URL-safe database password. Changing `JWT_SECRET` invalidates outstanding JWTs. Keep secrets out of source control.
-- The original migration seeds the administrator. [Set its password locally](backend/README.md#start-locally) before using the admin features. Open a Compose SQL shell with `docker compose exec postgres-db psql -U taskmanager -d taskmanager`.
+- The original migration seeds the administrator. [Set its password locally](backend/README.md#set-the-admin-password) before using the admin features.
 
 ### Podman alternative
 
