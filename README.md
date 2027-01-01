@@ -92,16 +92,16 @@ The output starts with `admin:`. Copy everything **after** that prefix, includin
 
 ### 2. Open the Taskify database
 
-Use **Podman** with the default project name. If your container has a different name, find it with `podman ps`.
-
-```sh
-podman exec -it go-taskify-app-postgres-db-1 psql -U taskmanager -d taskmanager
-```
-
-Alternatively, use **Docker Compose** from the repository root.
+Use **Docker Compose** from the repository root.
 
 ```sh
 docker compose exec postgres-db psql -U taskmanager -d taskmanager
+```
+
+Alternatively, use **Podman** with the default project name. If your container has a different name, find it with `podman ps`.
+
+```sh
+podman exec -it go-taskify-app-postgres-db-1 psql -U taskmanager -d taskmanager
 ```
 
 ### 3. Save the hash
